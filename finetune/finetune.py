@@ -268,9 +268,9 @@ def train():
         trust_remote_code=True
     )
 
-    logger.info("PAD Token:", tokenizer.pad_token, tokenizer.pad_token_id)
-    logger.info("BOS Token", tokenizer.bos_token, tokenizer.bos_token_id)
-    logger.info("EOS Token", tokenizer.eos_token, tokenizer.eos_token_id)
+    logger.info(f"PAD Token: {tokenizer.pad_token}, {tokenizer.pad_token_id}")
+    logger.info(f"BOS Token: {tokenizer.bos_token}, {tokenizer.bos_token_id}")
+    logger.info(f"EOS Token: {tokenizer.eos_token}, {tokenizer.eos_token_id}")
 
     if training_args.local_rank == 0:
         logger.info("Load tokenizer from {} over.".format(model_args.model_name_or_path))
@@ -302,7 +302,7 @@ def train():
         torch.distributed.barrier()
     
     if training_args.local_rank == 0:
-        logger.info("Training dataset samples:", len(train_dataset))
+        logger.info(f"Training dataset samples: {len(train_dataset)}")
         for index in random.sample(range(len(train_dataset)), 3):
             logger.info(f"Sample {index} of the training set: {train_dataset[index]['input_ids']}, {train_dataset[index]['labels']}.")
             logger.info(f"Sample {index} of the training set: {tokenizer.decode(list(train_dataset[index]['input_ids']))}.")
