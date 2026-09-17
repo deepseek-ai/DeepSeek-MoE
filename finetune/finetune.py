@@ -17,7 +17,6 @@ from peft.tuners.lora import LoraLayer
 from transformers.trainer_utils import PREFIX_CHECKPOINT_DIR
 
 IGNORE_INDEX = -100
-EOT_TOKEN = "<|EOT|>"
 logger = logging.getLogger(__name__)
 
 def build_instruction_prompt(instruction: str):
@@ -54,6 +53,10 @@ class ModelArguments:
 @dataclass
 class DataArguments:
     data_path: str = field(default=None, metadata={"help": "Path to the training data."})
+    eot_token: Optional[str] = field(
+        default=None,
+        metadata={"help": "End-of-turn token appended to every target. Defaults to the tokenizer's eos_token."}
+    )
 
 
 @dataclass
@@ -170,12 +173,18 @@ class DataCollatorForSupervisedDataset(object):
             attention_mask=input_ids.ne(self.tokenizer.pad_token_id),
         )
 
-def train_tokenize_function(examples, tokenizer):
+def train_tokenize_function(examples, tokenizer, eot_token=None):
     sources = [
         build_instruction_prompt(instruction)
         for instruction in examples['instruction']
     ]
-    targets = [f"{output}\n{EOT_TOKEN}" for output in examples['output']]
+    if eot_token is None:
+        eot_token = tokenizer.eos_token
+    if eot_token is None:
+        raise ValueError(
+            "The tokenizer does not define an eos_token; pass one explicitly with --eot_token."
+        )
+    targets = [f"{output}\n{eot_token}" for output in examples['output']]
     data_dict = preprocess(sources, targets, tokenizer)
     return data_dict
 
@@ -295,7 +304,7 @@ def train():
         remove_columns=raw_train_datasets.column_names,
         load_from_cache_file=True, # not args.overwrite_cache
         desc="Running Encoding",
-        fn_kwargs={ "tokenizer": tokenizer }
+        fn_kwargs={ "tokenizer": tokenizer, "eot_token": data_args.eot_token }
     )
 
     if training_args.local_rank == 0:
